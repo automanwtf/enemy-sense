@@ -4,6 +4,22 @@ SPT 5.0.1 客户端 + 服务器一体化 mod。克隆 Steiner DBAL-PL 战术装�
 
 > 适配：SPT 5.0.1（客户端 `1.3.5.1.48982`，BepInEx 6 / .NET 10）。不兼容 SPT 4.x。
 
+> Compatible with SPT 5.0.1 (client `1.3.5.1.48982`, BepInEx 6 / .NET 10). Not compatible with SPT 4.x.
+
+---
+
+## 更新日志 / Changelog
+
+### v1.0.1
+
+- 🐛 **修复**：换模型 mod（GFL2 Character Wardrobe / 少前2）角色「只高亮腿部」的问题。根因是 `DrawRenderer` 子网格索引被写死为 `0`，只画了每个身体模型的第一个子网格。现已改为遍历全部子网格并跳过眼睛反光/阴影代理。
+  **Fixed** an issue where model-replacement mods (GFL2 Character Wardrobe) only highlighted the legs. The submesh index was hardcoded to `0`; now all submeshes are drawn (skipping EyeBlend/glint/ShadowProxy).
+
+### v1.0.0
+
+- 首个版本：战术感知装置、分阵营配色、开镜内高亮、换模型 mod 兼容、深度遮挡。
+  Initial release: Tactical Sense Device, per-faction colors, in-scope highlighting, model-replacement mod compatibility, depth occlusion.
+
 ---
 
 ## 功能
@@ -132,6 +148,7 @@ EnemySense/
 
 - 读取玩家身上该物品的 `LightComponent.IsActive` 作为开关状态，并把 `SelectedMode` 锁定到 IR 档，避免切到可见激光/照明。
 - 用 `CommandBuffer.DrawRenderer` + 半透明材质（`Sprites/Default`）在 `CameraEvent.AfterForwardOpaque` 阶段重绘敌人网格，走正常 3D 渲染管线 + 深度测试，实现正确的墙后遮挡。
+- **遍历渲染器的全部子网格**逐个绘制（不写死 submesh 0），并跳过眼睛反光（EyeBlend/glint）、阴影代理（ShadowProxy）子网格，保证多子网格模型（如换模型 mod 按部位拆分的身体）能完整高亮。
 - 为**主摄像机**与**瞄准镜摄像机**（`BaseOpticCamera`）分别挂独立的 CommandBuffer，实现开镜内高亮。
 - 收集渲染器时优先识别 `Wardrobe ` 前缀节点（换模型 mod 的新模型），自动跳过被隐藏的原版网格。
 
