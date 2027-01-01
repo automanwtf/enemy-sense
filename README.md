@@ -43,7 +43,7 @@ SPT 5.0.1 客户端 + 服务器一体化 mod。克隆 Steiner DBAL-PL 战术装�
 
 ## 关于开关按键
 
-塔科夫的战术装置开关按键会因安装位置不同而不同（**枪上 = T，头盔 = N**）。本 mod **不关心你按的是哪个键**，它只读取装置自身的 `LightComponent.IsActive` 状态——只要把装置点亮，高亮就生效；熄灭就关闭。和你平时开手电、开激光完全一样的操作习惯。
+塔科夫的战术装置开关按键会因安装位置不同而不同（**枪上 = T，头盔 = H**，夜视仪 = N）。本 mod **不关心你按的是哪个键**，它只读取装置自身的 `LightComponent.IsActive` 状态——只要把装置点亮，高亮就生效；熄灭就关闭。和你平时开手电、开激光完全一样的操作习惯。
 
 ---
 
@@ -66,7 +66,7 @@ cp dist/server/EnemySense.Server.dll "你的SPT目录/SPT_Runtime/user/mods/Enem
 cp dist/client/EnemySense.dll "你的SPT目录/BepInEx/plugins/EnemySense/"
 ```
 
-安装后**重启 SPT 服务器与游戏**。进游戏在 **Skier** 商店购买「战术感知装置」，装到枪或头盔上，按开关键（T / N）点亮即可。
+安装后**重启 SPT 服务器与游戏**。进游戏在 **Skier** 商店购买「战术感知装置」，装到枪或头盔上，按开关键（枪上 T / 头盔 H）点亮即可。
 
 ---
 

@@ -40,8 +40,8 @@ Or simply extract the zip into the game root directory.
 
 - 在 Skier 处购买「战术感知装置」（20 万卢布，忠诚度 1）。
   Buy the "Tactical Sense Device" from Skier (₽200,000, loyalty level 1).
-- 装到枪或头盔上，按对应的战术装置开关键打开/关闭（枪上=T，头盔=N）。
-  Mount it on a weapon or helmet, then press the corresponding tactical-device key to toggle (T on weapon, N on helmet).
+- 装到枪或头盔上，按对应的战术装置开关键打开/关闭（枪上=T，头盔=H，夜视仪=N）。
+  Mount it on a weapon or helmet, then press the corresponding tactical-device key to toggle (T on weapon, H on helmet; N is NVG).
 
 ## 配置 / Configuration
 
