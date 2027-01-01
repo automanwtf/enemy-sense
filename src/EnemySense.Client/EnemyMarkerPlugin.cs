@@ -35,7 +35,7 @@ namespace EnemySense
     {
         public const string Guid = "com.wtf.enemysense";
         public const string Name = "EnemySense";
-        public const string Version = "1.0.0";
+        public const string Version = "1.0.1";
     }
 
     /// <summary>战术感知装置的模板 ID，与服务器 mod 保持一致。</summary>
