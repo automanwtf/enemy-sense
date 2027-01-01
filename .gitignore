@@ -1,0 +1,21 @@
+# 编译产物
+bin/
+obj/
+*.user
+*.suo
+
+# .NET
+*.deps.json
+*.runtimeconfig.json
+*.pdb
+*.cache
+project.assets.json
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>EnemySense.Server</AssemblyName>
+    <RootNamespace>EnemySense</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- SPT 5.0 服务器根目录，构建时通过 -p:SptRoot="你的SPT目录/SPT_Runtime" 传入 -->
+    <SptRoot Condition="'$(SptRoot)' == ''"></SptRoot>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(SptRoot)\SPTarkov.Common.dll" Private="false" />
+    <Reference Include="$(SptRoot)\SPTarkov.Server.Core.dll" Private="false" />
+    <Reference Include="$(SptRoot)\SPTarkov.DI.dll" Private="false" />
+    <Reference Include="$(SptRoot)\SemanticVersioning.dll" Private="false" />
+  </ItemGroup>
+
+</Project>
