@@ -289,9 +289,57 @@ namespace EnemySense
                 foreach (var r in _renderers)
                 {
                     if (r == null) continue;
-                    cmd.DrawRenderer(r, mat, 0, 0);
+                    DrawAllSubmeshes(cmd, r, mat);
                 }
                 _renderers.Clear();
+            }
+        }
+
+        /// <summary>
+        /// 把一个 Renderer 的所有「需要高亮」的子网格逐个绘制。
+        /// 之前只画 submesh 0，导致 GFL2/少前2 这类换模型 mod（按 slot 拆分的多子网格身体）
+        /// 只高亮出其中一块（例如只有腿）。这里遍历全部 submesh，
+        /// 并跳过眼睛反光(EyeBlend/glint)、阴影代理(ShadowProxy)等不该发光的子网格。
+        /// </summary>
+        private void DrawAllSubmeshes(CommandBuffer cmd, Renderer r, Material mat)
+        {
+            var smr = r as SkinnedMeshRenderer;
+            Mesh mesh = smr != null ? smr.sharedMesh : null;
+            if (mesh == null && r is MeshRenderer mr)
+            {
+                var filter = r.GetComponent<MeshFilter>();
+                mesh = filter != null ? filter.sharedMesh : null;
+            }
+            if (mesh == null)
+            {
+                // 拿不到 mesh（静态 batching 等），退回只画 submesh 0
+                cmd.DrawRenderer(r, mat, 0, 0);
+                return;
+            }
+
+            int subCount = mesh.subMeshCount;
+            if (subCount <= 0)
+            {
+                cmd.DrawRenderer(r, mat, 0, 0);
+                return;
+            }
+
+            Material[] mats = r.sharedMaterials;
+            for (int sub = 0; sub < subCount; sub++)
+            {
+                // 跳过眼睛/反光/阴影代理子网格，避免把眼白、高光、影子也涂成实色
+                Material m = (mats != null && sub < mats.Length) ? mats[sub] : null;
+                if (m != null)
+                {
+                    string mName = m.name ?? string.Empty;
+                    string sName = m.shader != null ? m.shader.name : string.Empty;
+                    if (sName.IndexOf("EyeBlend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("eyeblend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("glint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("ShadowProxy", StringComparison.OrdinalIgnoreCase) >= 0)
+                        continue;
+                }
+                cmd.DrawRenderer(r, mat, sub, 0);
             }
         }
 
