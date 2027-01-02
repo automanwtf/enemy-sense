@@ -8,6 +8,16 @@ SPT 5.0.1 客户端 + 服务器一体化 mod。克隆 Steiner DBAL-PL 战术装�
 
 ---
 
+## 效果预览 / Screenshots
+
+![EnemySense 封面](screenshots/cover.png)
+
+![游戏内敌人描边高亮效果](screenshots/outline-in-game.png)
+
+> 上图为开启战术感知装置后，敌人被分阵营染色并叠加荧光轮廓描边的实机效果。
+
+---
+
 ## 更新日志 / Changelog
 
 ### v1.1.0
