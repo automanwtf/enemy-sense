@@ -16,7 +16,7 @@ public record ModMetadata : IModMetadata
 
     public List<string>? Contributors { get; init; } = new() { "WorkBuddy" };
 
-    public SemanticVersioning.Version Version { get; init; } = new("1.0.1", false);
+    public SemanticVersioning.Version Version { get; init; } = new("1.1.0", false);
 
     public SemanticVersioning.Range SptVersion { get; init; } = new(">=5.0.1 <5.1.0", false);
 

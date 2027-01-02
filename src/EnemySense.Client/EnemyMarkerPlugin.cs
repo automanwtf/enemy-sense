@@ -9,6 +9,7 @@ using Il2CppInterop.Runtime;
 using SPTushonka.Reflection.Patching;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -35,7 +36,7 @@ namespace EnemySense
     {
         public const string Guid = "com.wtf.enemysense";
         public const string Name = "EnemySense";
-        public const string Version = "1.0.1";
+        public const string Version = "1.1.0";
     }
 
     /// <summary>战术感知装置的模板 ID，与服务器 mod 保持一致。</summary>
@@ -54,6 +55,7 @@ namespace EnemySense
     {
         public static ConfigEntry<float> MaxDistance { get; private set; } = null!;
         public static ConfigEntry<float> Alpha { get; private set; } = null!;
+        public static ConfigEntry<float> OutlineWidth { get; private set; } = null!;
         public static ConfigEntry<bool> DebugRenderers { get; private set; } = null!;
 
         public static ConfigEntry<Color> BearColor { get; private set; } = null!;
@@ -71,6 +73,10 @@ namespace EnemySense
             Alpha = config.Bind("EnemySense", "alpha", 0.10f,
                 new ConfigDescription("高亮透明度（0=完全透明，1=完全不透明）。默认 0.10，想更淡往下调。", new AcceptableValueRange<float>(0.03f, 1f),
                     new ConfigurationManagerAttributes { DispName = "高亮透明度" }));
+
+            OutlineWidth = config.Bind("EnemySense", "outline_width", 2f,
+                new ConfigDescription("描边线宽（像素，按 1080p 等比缩放，越大轮廓越粗）。默认 2。", new AcceptableValueRange<float>(0.5f, 10f),
+                    new ConfigurationManagerAttributes { DispName = "描边粗细" }));
 
             DebugRenderers = config.Bind("EnemySense", "debug_renderers", false,
                 new ConfigDescription("调试开关：开启后把每个敌人身上所有渲染器的路径打印到日志，用于定位换模型 mod 的新网格位置。", null,
@@ -121,7 +127,12 @@ namespace EnemySense
 
         // 分类材质缓存：key = 颜色字符串，避免每帧 new Material
         private readonly Dictionary<Color, Material> _materials = new();
+        // 描边材质缓存：key = 颜色，每个分类色一个描边材质（LootOutline 的 Hidden/FusionOutline/Hull 描边 shader）
+        private readonly Dictionary<Color, Material> _outlineMaterials = new();
         private readonly List<Renderer> _renderers = new();
+
+        private Shader _outlineShader = null!;
+        private bool _outlineShaderChecked;
 
         private void Awake()
         {
@@ -284,12 +295,16 @@ namespace EnemySense
                 color.a = alpha;
 
                 Material mat = GetMaterial(color);
+                Material outlineMat = GetOutlineMaterial(color);
 
                 CollectRenderers(enemy, _renderers);
                 foreach (var r in _renderers)
                 {
                     if (r == null) continue;
+                    // 先画半透明染色（整体高亮），再画描边（沿轮廓线），两层叠加
                     DrawAllSubmeshes(cmd, r, mat);
+                    if (outlineMat != null)
+                        DrawOutlineSubmeshes(cmd, r, outlineMat);
                 }
                 _renderers.Clear();
             }
@@ -403,6 +418,144 @@ namespace EnemySense
             return mat;
         }
 
+        /// <summary>
+        /// 取描边材质。复用 LootOutline（融合描边 mod）打包的 assetbundle 里的
+        /// "Hidden/FusionOutline/Hull" shader（顶点法线膨胀 + 背面渲染的经典 Inverted Hull 描边）。
+        /// 塔科夫是 IL2CPP，自定义 shader 无法运行时编译，只能从 assetbundle 加载，所以这里借用
+        /// 现成的 LootOutline.bundle。找不到 bundle 或 shader 时返回 null，描边 pass 自动跳过
+        /// （退化为纯染色，不影响主功能）。
+        /// </summary>
+        private Material GetOutlineMaterial(Color color)
+        {
+            if (!_outlineShaderChecked)
+            {
+                _outlineShaderChecked = true;
+                _outlineShader = LoadOutlineShader();
+                if (_outlineShader == null)
+                {
+                    EnemySensePlugin.Logger.LogWarning("未能加载描边 shader（LootOutline.bundle 不存在或缺少 Hull shader），描边功能关闭，仅保留染色高亮。");
+                }
+            }
+            if (_outlineShader == null) return null;
+
+            // 描边颜色：复用分类色，但去掉透明、提亮，让轮廓更醒目
+            Color outlineColor = color;
+            outlineColor.a = 1f;
+
+            if (!_outlineMaterials.TryGetValue(outlineColor, out var mat))
+            {
+                mat = new Material(_outlineShader);
+                mat.SetColor("_Color", outlineColor);
+                mat.SetFloat("_Intensity", 1f);
+                // LootOutline Hull shader 依赖 stencil 参数；_StencilComp=8(Always) 表示无条件通过，
+                // 保证描边能画出来（否则默认 stencil 状态会把描边全部裁掉）。
+                mat.SetFloat("_StencilMask", 0f);
+                mat.SetFloat("_StencilComp", 8f);
+                mat.SetFloat("_StencilWrite", 3f);
+                _outlineMaterials[outlineColor] = mat;
+            }
+
+            // 每帧应用最新线宽，配置滑块改动即时生效（LootOutline 用 _WidthPx 像素宽度）
+            mat.SetFloat("_WidthPx", MarkerConfig.OutlineWidth.Value);
+            return mat;
+        }
+
+        /// <summary>
+        /// 从 LootOutline 的 assetbundle 加载 Hull 描边 shader。
+        /// bundle 查找路径与 LootOutline 一致：优先 DLL 同目录，其次 BepInEx/plugins/LootOutline。
+        /// </summary>
+        private static Shader LoadOutlineShader()
+        {
+            try
+            {
+                // EnemySense.dll 位于 BepInEx/plugins/EnemySense/，LootOutline.bundle 位于 BepInEx/plugins/LootOutline/
+                string dir = Path.GetDirectoryName(typeof(EnemySenseBehaviour).Assembly.Location) ?? string.Empty;
+                string pluginsDir = Path.GetDirectoryName(dir) ?? string.Empty; // 上溯到 plugins 目录
+
+                string[] candidates =
+                {
+                    Path.Combine(dir, "LootOutline.bundle"),                       // EnemySense 自带（推荐，自包含）
+                    Path.Combine(pluginsDir, "LootOutline", "LootOutline.bundle"), // 若用户装了 LootOutline mod
+                    Path.Combine(dir, "LootOutline", "LootOutline.bundle"),
+                    Path.Combine(pluginsDir, "FusionOutline", "fusionoutline.bundle")
+                };
+
+                foreach (var path in candidates)
+                {
+                    if (!File.Exists(path)) continue;
+
+                    var bundle = AssetBundle.LoadFromFile(path);
+                    if (bundle == null) continue;
+
+                    var all = bundle.LoadAllAssets();
+                    if (all != null)
+                    {
+                        foreach (var obj in all)
+                        {
+                            if (obj == null) continue;
+                            var s = obj.TryCast<Shader>();
+                            if (s == null) continue;
+                            if (s.name == "Hidden/FusionOutline/Hull")
+                            {
+                                EnemySensePlugin.Logger.LogInfo($"描边 shader 已加载: {path}");
+                                return s;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                EnemySensePlugin.Logger.LogWarning($"加载描边 shader 异常: {e.Message}");
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 与 DrawAllSubmeshes 同源的描边绘制：遍历所有子网格并跳过眼睛反光/阴影代理，
+        /// 只对需要描边的子网格用描边材质再画一遍。描边 shader 走背面渲染（Cull Front），
+        /// 深度测试自动遮挡墙后敌人。
+        /// </summary>
+        private void DrawOutlineSubmeshes(CommandBuffer cmd, Renderer r, Material outlineMat)
+        {
+            var smr = r as SkinnedMeshRenderer;
+            Mesh mesh = smr != null ? smr.sharedMesh : null;
+            if (mesh == null && r is MeshRenderer mr)
+            {
+                var filter = r.GetComponent<MeshFilter>();
+                mesh = filter != null ? filter.sharedMesh : null;
+            }
+            if (mesh == null)
+            {
+                cmd.DrawRenderer(r, outlineMat, 0, 0);
+                return;
+            }
+
+            int subCount = mesh.subMeshCount;
+            if (subCount <= 0)
+            {
+                cmd.DrawRenderer(r, outlineMat, 0, 0);
+                return;
+            }
+
+            Material[] mats = r.sharedMaterials;
+            for (int sub = 0; sub < subCount; sub++)
+            {
+                Material m = (mats != null && sub < mats.Length) ? mats[sub] : null;
+                if (m != null)
+                {
+                    string mName = m.name ?? string.Empty;
+                    string sName = m.shader != null ? m.shader.name : string.Empty;
+                    if (sName.IndexOf("EyeBlend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("eyeblend", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("glint", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        mName.IndexOf("ShadowProxy", StringComparison.OrdinalIgnoreCase) >= 0)
+                        continue;
+                }
+                cmd.DrawRenderer(r, outlineMat, sub, 0);
+            }
+        }
+
         private Color ClassifyColor(Player enemy)
         {
             try
@@ -454,6 +607,9 @@ namespace EnemySense
             foreach (var m in _materials.Values)
                 UnityEngine.Object.Destroy(m);
             _materials.Clear();
+            foreach (var m in _outlineMaterials.Values)
+                UnityEngine.Object.Destroy(m);
+            _outlineMaterials.Clear();
         }
     }
 

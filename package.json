@@ -1,6 +1,6 @@
 {
   "name": "EnemySense",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "wtf",
   "contributors": ["WorkBuddy"],
   "sptVersion": "5.0.1",
@@ -10,7 +10,7 @@
   "client": "dist/client/EnemySense.dll",
   "install": {
     "server": "将 dist/server/EnemySense.Server.dll 复制到 SPT_Runtime/user/mods/EnemySense/",
-    "client": "将 dist/client/EnemySense.dll 复制到 BepInEx/plugins/EnemySense/"
+    "client": "将 dist/client/EnemySense.dll 和 dist/client/LootOutline.bundle 复制到 BepInEx/plugins/EnemySense/"
   },
   "notes": [
     "物品「战术感知装置」可在 Skier 处购买（20 万卢布，忠诚度 1）。",
@@ -18,6 +18,7 @@
     "开关键因安装位置不同而不同（枪上=T，头盔=H，夜视仪=N），本 mod 不关心按键，只看装置开关状态。",
     "原 DBAL-PL 的激光/照明功能已移除，装置不会发光、不会射激光。",
     "支持开镜（瞄准镜 PiP）内高亮，以及 GFL2 Character Wardrobe 等换模型 mod 的模型贴合。",
-    "高亮透明度等参数可在游戏内 BepInEx 配置管理器中调整。"
+    "高亮透明度、描边粗细等参数可在游戏内 BepInEx 配置管理器（F12）中调整。",
+    "描边 shader 借用自 LootOutline（FusionOutline）的 assetbundle，已内置，无需额外前置。"
   ]
 }

@@ -10,6 +10,13 @@ SPT 5.0.1 客户端 + 服务器一体化 mod。克隆 Steiner DBAL-PL 战术装�
 
 ## 更新日志 / Changelog
 
+### v1.1.0
+
+- ✨ **新增描边**：在原有的半透明染色高亮基础上，叠加了一层**轮廓描边线**（Inverted Hull 背面描边），敌人全身外缘会有清晰的荧光轮廓，外亮内暗，昏暗场景中更醒目。描边粗细可在游戏内配置管理器（F12）中实时调节。
+  **Added outline**: a crisp outline pass (inverted-hull back-face rendering) on top of the translucent tint, giving enemies a glowing silhouette. Outline width is adjustable in-game via the config manager (F12).
+- 📦 描边 shader 借用自 `LootOutline`（融合描边 mod）打包的 assetbundle（`Hidden/FusionOutline/Hull`），bundle 已内置于 `BepInEx/plugins/EnemySense/`，无需 LootOutline 作为前置依赖。
+  The outline shader is reused from `LootOutline`'s bundled asset (`Hidden/FusionOutline/Hull`); the bundle is bundled with EnemySense, so LootOutline is NOT a required dependency.
+
 ### v1.0.1
 
 - 🐛 **修复**：换模型 mod（GFL2 Character Wardrobe / 少前2）角色「只高亮腿部」的问题。根因是 `DrawRenderer` 子网格索引被写死为 `0`，只画了每个身体模型的第一个子网格。现已改为遍历全部子网格并跳过眼睛反光/阴影代理。

@@ -31,7 +31,8 @@
 		                    $(BepInExDir)\interop\Il2Cppmscorlib.dll;
 		                    $(BepInExDir)\interop\UnityEngine.CoreModule.dll;
 		                    $(BepInExDir)\interop\UnityEngine.PhysicsModule.dll;
-		                    $(BepInExDir)\interop\UnityEngine.IMGUIModule.dll"
+		                    $(BepInExDir)\interop\UnityEngine.IMGUIModule.dll;
+		                    $(BepInExDir)\interop\UnityEngine.AssetBundleModule.dll"
 		           Private="false" />
 	</ItemGroup>
 
