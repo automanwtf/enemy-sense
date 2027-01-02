@@ -183,6 +183,9 @@ A：在 BepInEx 配置管理器里调 `alpha`（越低越淡）。
 **Q：高亮画的是原版模型，不是我的换模型 mod？**
 A：请更新到本版本（已适配 `Wardrobe` 前缀的换模型 mod）。若你的换模型 mod 用了别的命名方式，可开 `debug_renderers` 并把 `BepInEx/LogOutput.log` 反馈到 issue。
 
+**Q：会和 LootOutline（融合描边）冲突吗？**
+A：**不建议同时使用。** 本 mod 的描边 shader 虽然复用自 LootOutline 的 assetbundle，但两者都是往相机上叠加 CommandBuffer 做描边/高亮，目标对象会重叠，可能产生视觉冲突。若你只需要「敌人高亮」，单独装本 mod 即可（描边 bundle 已内置，无需 LootOutline）；若要同时使用，请在 LootOutline 的配置里关闭与敌人/武器相关的描边项。
+
 ---
 
 ## 致谢与许可

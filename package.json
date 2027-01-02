@@ -19,6 +19,7 @@
     "原 DBAL-PL 的激光/照明功能已移除，装置不会发光、不会射激光。",
     "支持开镜（瞄准镜 PiP）内高亮，以及 GFL2 Character Wardrobe 等换模型 mod 的模型贴合。",
     "高亮透明度、描边粗细等参数可在游戏内 BepInEx 配置管理器（F12）中调整。",
-    "描边 shader 借用自 LootOutline（FusionOutline）的 assetbundle，已内置，无需额外前置。"
+    "描边 shader 借用自 LootOutline（FusionOutline）的 assetbundle，已内置，无需额外前置。",
+    "不建议与 LootOutline 同时使用：两者描边/高亮目标会重叠，可能产生视觉冲突。"
   ]
 }
